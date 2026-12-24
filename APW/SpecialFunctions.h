@@ -29,6 +29,7 @@ namespace SpecialFunctions
 	public:
 		static double j(unsigned int l, double x)
 		{
+			if (x == 0.) return l == 0 ? 1. : 0.;
 #ifdef USE_BETTER_BESSEL
 			return std::sph_bessel(l, x);
 #else
@@ -96,8 +97,9 @@ namespace SpecialFunctions
 
 		static double jderiv(unsigned int l, const double x)
 		{
+			// At Gamma the zero plane wave has x = 0. Only j_1 has a linear term.
+			if (x == 0.) return l == 1 ? 1. / 3. : 0.;
 			return static_cast<double>(l) / x * j(l, x) - j(l + 1, x);
-			//return (j(l, x) - j(l, x - .0001)) / 0.0001;
 		}
 
 		static double nderiv(unsigned int l, const double x)

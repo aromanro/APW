@@ -5,6 +5,7 @@
 #include "ChemUtils.h"
 #include "Pseudopotential.h"
 
+#include <array>
 #include <future>
 
 namespace LAPW
@@ -52,7 +53,9 @@ namespace LAPW
 		const int numerovGridNodes = numerovIntervals + 1;
 		//const double dr = m_Rmax / numerovIntervals; // for uniform
 
-		const size_t lMax = 8;
+		// Cu linearization energies in Hartrees, indexed by angular momentum l.
+		constexpr std::array linearizationEnergies{ 0.2, 0.2, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7 };
+		constexpr size_t lMax = linearizationEnergies.size() - 1;
 
 		// the following two are needed for the non-uniform grid computations
 		const double deltaGrid = 0.005;
@@ -65,21 +68,15 @@ namespace LAPW
 		InitializePotential(potential, numerovGridNodes, Rp, deltaGrid);
 
 
-		std::vector<Values> vals(lMax + 1);
-		vals[0].El = vals[1].El = vals[2].El = 0.2;
-		vals[3].El = 0.25;
-		vals[4].El = 0.3;
-		vals[5].El = 0.4;
-		vals[6].El = 0.5;
-		vals[7].El = 0.6;
-		vals[7].El = 0.7;
+		std::vector<Values> vals(linearizationEnergies.size());
 
 
 		const double R2 = m_Rmax * m_Rmax;
 
 		for (unsigned int l = 0; l <= lMax; ++l)
 		{
-			const double El = vals[l].El;
+			const double El = linearizationEnergies[l];
+			vals[l].El = El;
 
 			// compute wavefunction
 			//APW::Numerov<APW::NumerovFunctionRegularGrid> numerov(potential, 0, m_Rmax, numerovGridNodes);
