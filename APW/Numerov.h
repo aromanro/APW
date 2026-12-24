@@ -1,7 +1,9 @@
 #pragma once
 
 #include <vector>
-#include <algorithm> 
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace APW {
 
@@ -82,7 +84,7 @@ namespace APW {
 		NumerovFunctionNonUniformGrid(const Potential& pot, double delta, double Rmax, size_t numPoints)
 			: m_pot(pot), m_delta(delta)
 		{
-			Rp = Rmax / (exp((numPoints - 1) * delta) - 1);
+			Rp = Rmax / std::expm1((numPoints - 1) * delta);
 			const double Rp2 = Rp * Rp;
 
 			twodelta = 2. * m_delta;
@@ -144,12 +146,7 @@ namespace APW {
 		inline double GetMaxRadius(double E, size_t maxIndex) const
 		{
 			double val = GetBoundaryValueFar(static_cast<double>(maxIndex), E);
-			if (val > MaxRadiusLimit)
-			{
-				const double position = Rp * (exp(maxIndex * m_delta) - 1.);
-
-				return position;
-			}
+			if (val > MaxRadiusLimit) return GetPosition(maxIndex);
 
 			size_t minIndex = 1;
 			while (maxIndex - minIndex > 1)
@@ -162,12 +159,12 @@ namespace APW {
 					minIndex = midIndex;
 			}
 			
-			return Rp * (exp(maxIndex * m_delta) - 1.);
+			return GetPosition(maxIndex);
 		}
 
 		inline double GetDerivativeStep(int posIndex, double /*h*/) const
 		{
-			return Rp * exp(posIndex * m_delta) * (1. - exp(-m_delta));
+			return Rp * exp(posIndex * m_delta) * -std::expm1(-m_delta);
 		}
 
 		inline double GetWavefunctionValue(size_t posIndex, double value) const
@@ -196,7 +193,7 @@ namespace APW {
 	protected:
 		inline double GetPosition(size_t posIndex) const
 		{
-			return Rp * (exp(posIndex * m_delta) - 1.);
+			return Rp * std::expm1(posIndex * m_delta);
 		}
 
 		const Potential& m_pot;
@@ -238,32 +235,25 @@ namespace APW {
 				steps = static_cast<long int>(endPoint);
 			}
 
-			double position = 0;
-			double solution = 0;
-			double wprev = 0;
-
-			double oldSolution = 0;
-
-			position = h;
-			solution = function.GetBoundaryValueZero(position, l);
+			double oldSolution = 0.;
+			double position = h;
+			double solution = function.GetBoundaryValueZero(position, l);
 			double funcVal = function(l, E, position, 1);
 			double w = (1. - h2p12 * funcVal) * solution;
+			// Accumulate curvature in the first difference to retain precision on fine grids.
+			double dw = w; // w(0) = 0
 
 			for (long int i = 2; i <= steps; ++i)
 			{
-				const double wnext = 2. * w - wprev + h2 * solution * funcVal;
-
+				dw += h2 * solution * funcVal;
+				w += dw;
 				position = h * i;
-
-				wprev = w;
-				w = wnext;
-
 				funcVal = function(l, E, position, i);
 
 				oldSolution = solution;
 				solution = getU(w, funcVal);
 
-				if (abs(solution) == std::numeric_limits<double>::infinity() || isnan(solution))
+				if (!std::isfinite(solution))
 					return std::numeric_limits<double>::infinity();
 			}
 			
@@ -300,29 +290,21 @@ namespace APW {
 				steps = static_cast<long int>(endPoint);
 			}
 
-			double position = 0;
-			double solution = 0;
-			double wprev = 0;
-
-			Psi[0] = function.GetWavefunctionValue(0, solution);
-
-			position = h;
-			solution = function.GetBoundaryValueZero(position, l);
+			Psi[0] = function.GetWavefunctionValue(0, 0.);
+			double position = h;
+			double solution = function.GetBoundaryValueZero(position, l);
 
 			Psi[1] = function.GetWavefunctionValue(1, solution);
 
 			double funcVal = function(l, E, position, 1);
 			double w = (1. - h2p12 * funcVal) * solution;
+			double dw = w; // w(0) = 0
 
 			for (long int i = 2; i <= steps; ++i)
 			{
-				const double wnext = 2. * w - wprev + h2 * solution * funcVal;
-
+				dw += h2 * solution * funcVal;
+				w += dw;
 				position = h * i;
-
-				wprev = w;
-				w = wnext;
-
 				funcVal = function(l, E, position, i);
 
 				solution = getU(w, funcVal);
@@ -372,7 +354,7 @@ namespace APW {
 			double position = 0;
 			double solution = 0;
 			double srcVal = function.GetSrcAdjustedValue(0, 2. * src[0]);
-			double wprev = h2p12 * srcVal;
+			const double w0 = h2p12 * srcVal;
 
 			Psi[0] = function.GetWavefunctionValue(0, solution);
 
@@ -385,16 +367,13 @@ namespace APW {
 			srcVal = function.GetSrcAdjustedValue(1, 2. * src[1]);
 
 			double w = (1. - h2p12 * funcVal) * solution + h2p12 * srcVal;
+			double dw = w - w0;
 
 			for (long int i = 2; i <= steps; ++i)
 			{
-				const double wnext = 2. * w - wprev + h2 * (solution * funcVal - srcVal);
-
+				dw += h2 * (solution * funcVal - srcVal);
+				w += dw;
 				position = h * i;
-
-				wprev = w;
-				w = wnext;
-
 				funcVal = function(l, E, position, i);
 				srcVal = function.GetSrcAdjustedValue(i, 2. * src[i]);
 
