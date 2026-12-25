@@ -104,7 +104,7 @@ namespace LAPW
 			const double derivStep = numerov.function.GetDerivativeStep(numerovIntervals, 1/*dr*/);
 
 			// compute its radial derivative
-			const double up = (u[lastPos] - u[lastPos - 1]) / derivStep;
+			const double up = APW::LastNodeDerivative(&u[lastPos - 4]) / derivStep;
 			vals[l].RadialDerivative = up / m_Rmax - u[lastPos] / R2;
 
 			// compute the energy derivative of the wavefunction
@@ -149,7 +149,7 @@ namespace LAPW
 			vals[l].EnergyDerivative = 0.5 * udot[lastPos] / m_Rmax;
 			
 			// now derivative of both
-			const double udotp = (udot[lastPos] - udot[lastPos - 1]) / derivStep;
+			const double udotp = APW::LastNodeDerivative(&udot[lastPos - 4]) / derivStep;
 			vals[l].BothDerivative = 0.5 * (udotp / m_Rmax - udot[lastPos] / R2);
 
 			// 6.49
