@@ -17,6 +17,14 @@ namespace APW
 	}
 
 
+	BandStructureBasis::BandStructureBasis(double a, double rmax, const Pseudopotential& potential)
+		: BandStructureBasis(a, rmax)
+	{
+		if (!potential.IsValid())
+			throw std::invalid_argument("A tabulated APW potential must be loaded first.");
+		m_pseudopotential = potential;
+	}
+
 	bool BandStructureBasis::GenerateBasisVectors(unsigned int nearestNeighborsNumber)
 	{
 		if (nearestNeighborsNumber < 2 || nearestNeighborsNumber > 10) return false;

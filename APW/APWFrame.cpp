@@ -1,6 +1,7 @@
 #include "APWFrame.h"
 
 #include "OptionsFrame.h"
+#include "ChemUtils.h"
 
 #include "wx/aboutdlg.h"
 #include "wx/statline.h"
@@ -329,9 +330,11 @@ void APWFrame::StopThreads(bool cancel)
 	if (!cancel)
 	{
 		if (0 == computeOptions.method)
-			ConfigureVTK("Cu", bandStructureAPW.results, bandStructureAPW.symmetryPointsPositions, bandStructureAPW.GetPath());
+			ConfigureVTK(Chemistry::ChemUtils::GetAtomNameForZ(bandStructureAPW.GetAtomicNumber()),
+				bandStructureAPW.results, bandStructureAPW.symmetryPointsPositions, bandStructureAPW.GetPath());
 		else
-			ConfigureVTK("Cu", bandStructureLAPW.results, bandStructureLAPW.symmetryPointsPositions, bandStructureLAPW.GetPath());
+			ConfigureVTK(Chemistry::ChemUtils::GetAtomNameForZ(bandStructureLAPW.GetAtomicNumber()),
+				bandStructureLAPW.results, bandStructureLAPW.symmetryPointsPositions, bandStructureLAPW.GetPath());
 	}
 
 	if (wxIsBusy()) wxEndBusyCursor();

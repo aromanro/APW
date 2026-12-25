@@ -1,6 +1,5 @@
 #pragma once
 
-#include <future>
 #include <vector>
 #include <atomic>
 
@@ -27,6 +26,12 @@ namespace APW
 		{
 		};
 
+		// For Al pass the geometry above and the loaded al.lda.lps table.
+		BandStructure(double a, double rmax, const APW::Pseudopotential& potential)
+			: APW::BandStructureBasis(a, rmax, potential)
+		{
+		}
+
 		std::vector<std::vector<double>> results;
 
 		void Initialize(std::vector<std::string> path, unsigned int nrPoints = 600, unsigned int nearestNeighborsNumber = 10) override
@@ -37,16 +42,6 @@ namespace APW
 		};
 
 		std::vector<std::vector<double>> Compute(const std::atomic_bool& terminate, const Options& options);
-
-	private:
-		void ComputeBandstructure(std::vector<std::future<void>>& tasks, std::vector<std::vector<double>>& res, std::vector<std::vector<double>>& ratios, int numIntervals, double minE, double dE, int lMax, const std::atomic_bool& terminate, const Options& options) const;
-		void GetResult(std::vector<std::vector<double>>& res, int k, double E, double posE, double dE, double det, double oldDet, double olderDet) const;
-
-
-		static bool IsChangeInSign(double posE, double det, double oldDet);
-		static bool IsBlowup(const std::vector<std::vector<double>>& ratios, double posE, int lMax, const std::atomic_bool& terminate);
-		static double LinearInterpolation(double E, double dE, double det, double oldDet);
-		static double QuadraticInterpolation(double E, double dE, double det, double oldDet, double olderDet);
 	};
 
 }

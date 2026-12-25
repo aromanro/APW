@@ -53,7 +53,8 @@ namespace LAPW
 		const int numerovGridNodes = numerovIntervals + 1;
 		//const double dr = m_Rmax / numerovIntervals; // for uniform
 
-		// Cu linearization energies in Hartrees, indexed by angular momentum l.
+		// Cu reference linearization energies in Hartrees, indexed by angular momentum l.
+		// The tabulated Al regression uses this same set.
 		constexpr std::array linearizationEnergies{ 0.2, 0.2, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7 };
 		constexpr size_t lMax = linearizationEnergies.size() - 1;
 

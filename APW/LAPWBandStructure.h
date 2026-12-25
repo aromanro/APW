@@ -24,6 +24,12 @@ namespace LAPW
 		{
 		};
 
+		// For Al pass the geometry above and the loaded al.lda.lps table.
+		BandStructure(double a, double rmax, const APW::Pseudopotential& potential)
+			: APW::BandStructureBasis(a, rmax, potential)
+		{
+		}
+
 		std::vector<std::vector<double>> results;
 
 		void Initialize(std::vector<std::string> path, unsigned int nrPoints = 600, unsigned int nearestNeighborsNumber = 10) override

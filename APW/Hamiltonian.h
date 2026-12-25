@@ -5,6 +5,7 @@
 #include <Eigen/eigen>
 
 #include <vector>
+#include <stdexcept>
 
 #include "Vector3D.h"
 
@@ -102,6 +103,21 @@ namespace APW
 		{
 			return H.determinant();
 			//return H.fullPivLu().determinant();
+		}
+
+		// Congruence preserves inertia, including multiplicity. Counting
+		// negative pivots avoids the size and sign ambiguities of det(H).
+		int NegativeEigenvalues() const
+		{
+			const Eigen::LDLT<Eigen::MatrixXd> ldlt(H);
+			if (ldlt.info() == Eigen::Success && (ldlt.vectorD().array() != 0.).all())
+				return static_cast<int>((ldlt.vectorD().array() < 0.).count());
+
+			// A zero pivot in an indefinite matrix can require a 2x2 block.
+			const Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(H, Eigen::EigenvaluesOnly);
+			if (solver.info() != Eigen::Success)
+				throw std::runtime_error("APW secular matrix diagonalization failed.");
+			return static_cast<int>((solver.eigenvalues().array() < 0.).count());
 		}
 
 	protected:

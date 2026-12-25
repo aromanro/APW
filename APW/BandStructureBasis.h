@@ -22,12 +22,17 @@ public:
 	// a for Au: 4.065 / 0.529177210544
 	BandStructureBasis(double a = 6.8219117 /*4.046 / 0.529177210544*/, double rmax = -1. /*sqrt(2.) * 4.046 / 0.529177210544 / 4. * 0.39*/); // commented out, some 'experimental' values for Al
 
+	// The two-argument constructor uses Cu. For Al also pass the loaded al.lda.lps table.
+	BandStructureBasis(double a, double rmax, const Pseudopotential& potential);
+
 	SymmetryPoints symmetryPoints;
 	std::vector<unsigned int> symmetryPointsPositions;
 
 	virtual void Initialize(std::vector<std::string> path, unsigned int nrPoints = 600, unsigned int nearestNeighborsNumber = 10);
 
 	unsigned int GetPointsNumber() const { return static_cast<unsigned int>(kpoints.size()); }
+
+	unsigned int GetAtomicNumber() const { return m_pseudopotential.IsValid() ? m_pseudopotential.GetZ() : 29U; }
 
 	const std::vector<std::string>& GetPath() const { return m_path; }
 
@@ -40,17 +45,21 @@ protected:
 
 	bool GenerateBasisVectors(unsigned int nearestNeighborsNumber);
 
-	static void InitializePotential(Potential& potential, int numerovGridNodes, double Rp, double deltaGrid)
+	void InitializePotential(Potential& potential, int numerovGridNodes, double Rp, double deltaGrid) const
 	{
 		potential.m_potentialValues.resize(numerovGridNodes);
 		for (int i = 0; i < numerovGridNodes; ++i)
 		{
-			//const double r = i * dr; // for uniform grid
 			const double r = Rp * (exp(i * deltaGrid) - 1.);
-			potential.m_potentialValues[i] = -APW::Pseudopotential::VeffCu(r) / r;
-			//potential.m_potentialValues[i] = pseudopotential.Value(r);
+			// A tabulated potential already contains V(r). The outward
+			// integration starts at i = 1, so skip the Cu singularity at zero.
+			potential.m_potentialValues[i] = m_pseudopotential.IsValid()
+				? m_pseudopotential.Value(r) : (i == 0 ? 0. : -Pseudopotential::VeffCu(r) / r);
 		}
 	}
+
+private:
+	Pseudopotential m_pseudopotential;
 };
 
 }
